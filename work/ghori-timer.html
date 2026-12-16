@@ -19,8 +19,8 @@
     #ghori-design i[data-lucide]:empty { display: none; }
     #ghori-design h2, #ghori-design h3, #ghori-design p, #ghori-design ul { margin: 0; }
     #ghori-design ul { padding: 0; list-style: none; }
-    #ghori-design button, #ghori-design input, #ghori-design select { font: inherit; }
-    #ghori-design button:focus-visible, #ghori-design input:focus-visible, #ghori-design select:focus-visible {
+    #ghori-design button, #ghori-design input, #ghori-design select, #ghori-design textarea { font: inherit; }
+    #ghori-design :is(button, input, select, textarea):focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
@@ -35,7 +35,7 @@
       border-radius: 7px; background: var(--soft); color: var(--accent);
     }
     #ghori-design .gh-brand-mark:has(svg) { display: grid; }
-    #ghori-design .gh-nav { display: flex; gap: 2px; }
+    #ghori-design .gh-nav { display: flex; flex-wrap: wrap; gap: 2px; }
     #ghori-design .gh-nav button, #ghori-design .gh-text-button {
       background: transparent; border: 0; color: var(--quiet); min-height: 44px; padding: 0 clamp(5px, 1.3vw, 12px);
     }
@@ -55,6 +55,7 @@
       display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
       align-items: start; gap: clamp(10px, 1.5vw, 16px);
     }
+    #ghori-design .gh-today-sidebar { display: grid; gap: 12px; min-width: 0; }
     #ghori-design .gh-timer, #ghori-design .gh-daily-log {
       min-width: 0; padding: clamp(12px, 2vw, 18px);
       border: 1px solid var(--line); border-radius: 11px;
@@ -86,7 +87,7 @@
     #ghori-design .gh-form-line { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; }
     #ghori-design .gh-field { display: grid; gap: 4px; flex: 1 1 185px; min-width: 0; font-size: 13px; }
     #ghori-design .gh-picker .gh-field { flex-basis: 112px; }
-    #ghori-design input {
+    #ghori-design input:not([type="checkbox"]), #ghori-design .gh-field :is(select, textarea) {
       display: block; width: 100%; min-width: 0; min-height: 36px; padding: 5px 8px; border-radius: 7px;
       border: 1px solid var(--field-line); background: var(--paper); color: var(--ink); font-size: 16px;
     }
@@ -108,6 +109,23 @@
     #ghori-design .gh-day h3 { padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
     #ghori-design .gh-editor { display: grid; gap: 7px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
     #ghori-design .gh-editor h3 { font-size: 15px; }
+    #ghori-design .gh-check { display: flex; align-items: center; gap: 7px; min-height: 36px; }
+    #ghori-design .gh-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+    #ghori-design .gh-reminder-entry {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--line);
+    }
+    #ghori-design .gh-reminder-entry:last-child { border-bottom: 0; }
+    #ghori-design .gh-reminder-details { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+    #ghori-design .gh-reminder-details .gh-notes { margin-top: 3px; white-space: pre-wrap; }
+    #ghori-design .gh-reminder-actions { min-width: 0; max-width: 100%; }
+    #ghori-design .gh-reminder-actions .gh-text-button { max-width: 100%; padding-inline: 7px; overflow-wrap: anywhere; }
+    #ghori-design .gh-reminder-dialog {
+      width: min(340px, calc(100% - 24px)); padding: 16px; border: 1px solid var(--line);
+      border-radius: 11px; background: var(--paper); color: var(--ink);
+    }
+    #ghori-design .gh-reminder-dialog::backdrop { background: rgb(22 38 66 / 35%); }
+    #ghori-design .gh-reminder-dialog p { margin: 5px 0 12px; overflow-wrap: anywhere; }
     #ghori-design .gh-period { display: flex; flex-wrap: wrap; gap: 5px; }
     #ghori-design .gh-period button[aria-pressed="true"] { background: var(--soft); color: var(--accent); border-color: var(--accent); }
     #ghori-design .gh-stats-data { display: grid; gap: 12px; }
@@ -190,7 +208,7 @@
       #ghori-design .gh-sample { display: none; }
     }
     @media (pointer: coarse) {
-      #ghori-design .gh-button, #ghori-design .gh-task-chip, #ghori-design .gh-period button, #ghori-design input, #ghori-design .gh-timeline-picker select { min-height: 44px; }
+      #ghori-design .gh-button, #ghori-design .gh-task-chip, #ghori-design .gh-period button, #ghori-design input:not([type="checkbox"]), #ghori-design .gh-timeline-picker select, #ghori-design .gh-check, #ghori-design .gh-field select { min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
       #ghori-design .gh-trend-bar { transition: none; }
@@ -204,6 +222,7 @@
         <button type="button" data-view="today" aria-current="page" aria-controls="ghori-today">Today</button>
         <button type="button" data-view="history" aria-controls="ghori-history">History</button>
         <button type="button" data-view="stats" aria-controls="ghori-stats">Statistics</button>
+        <button type="button" data-view="reminders" aria-controls="ghori-reminders">Reminders</button>
       </nav>
       <span class="gh-sample gh-muted">Sample data</span>
     </header>
@@ -214,29 +233,39 @@
           <time class="gh-muted" id="ghori-today-date"></time>
         </div>
         <div class="gh-today-grid">
-          <section class="gh-timer" aria-labelledby="ghori-task">
-            <div class="gh-section-head">
-              <h3 class="gh-task" id="ghori-task">Timer</h3>
-              <div class="gh-state" id="ghori-state" hidden><span class="gh-dot" aria-hidden="true"></span><span id="ghori-state-label">Tracking</span></div>
-            </div>
-            <span class="gh-clock" id="ghori-clock" role="timer" aria-label="Elapsed time">00:00:00</span>
-            <div class="gh-started" id="ghori-started" hidden></div>
-            <div class="gh-actions" id="ghori-running-actions" hidden>
-              <button type="button" class="gh-button" id="ghori-end"><i data-lucide="square" aria-hidden="true"></i>End</button>
-              <button type="button" class="gh-button" id="ghori-pause-resume">Pause</button>
-              <button type="button" class="gh-button" data-main id="ghori-switch" aria-expanded="false" aria-controls="ghori-picker"><i data-lucide="arrow-right-left" aria-hidden="true"></i>Switch task</button>
-            </div>
-            <div class="gh-picker" id="ghori-picker">
-              <form id="ghori-task-form" class="gh-form-line">
-                <label class="gh-field"><span id="ghori-task-label">Task</span><input id="ghori-task-input" autocomplete="off" required maxlength="90"></label>
-                <div class="gh-actions">
-                  <button class="gh-button" data-main type="submit" id="ghori-task-submit">Start</button>
-                  <button class="gh-button" type="button" id="ghori-cancel-switch" hidden>Cancel</button>
-                </div>
-              </form>
-              <div class="gh-recents" id="ghori-recent" hidden></div>
-            </div>
-          </section>
+          <div class="gh-today-sidebar">
+            <section class="gh-timer" aria-labelledby="ghori-task">
+              <div class="gh-section-head">
+                <h3 class="gh-task" id="ghori-task">Timer</h3>
+                <div class="gh-state" id="ghori-state" hidden><span class="gh-dot" aria-hidden="true"></span><span id="ghori-state-label">Tracking</span></div>
+              </div>
+              <span class="gh-clock" id="ghori-clock" role="timer" aria-label="Elapsed time">00:00:00</span>
+              <div class="gh-started" id="ghori-started" hidden></div>
+              <div class="gh-actions" id="ghori-running-actions" hidden>
+                <button type="button" class="gh-button" id="ghori-end"><i data-lucide="square" aria-hidden="true"></i>End</button>
+                <button type="button" class="gh-button" id="ghori-pause-resume">Pause</button>
+                <button type="button" class="gh-button" data-main id="ghori-switch" aria-expanded="false" aria-controls="ghori-picker"><i data-lucide="arrow-right-left" aria-hidden="true"></i>Switch task</button>
+              </div>
+              <div class="gh-picker" id="ghori-picker">
+                <form id="ghori-task-form" class="gh-form-line">
+                  <label class="gh-field"><span id="ghori-task-label">Task</span><input id="ghori-task-input" autocomplete="off" required maxlength="90"></label>
+                  <div class="gh-actions">
+                    <button class="gh-button" data-main type="submit" id="ghori-task-submit">Start</button>
+                    <button class="gh-button" type="button" id="ghori-cancel-switch" hidden>Cancel</button>
+                  </div>
+                </form>
+                <div class="gh-recents" id="ghori-recent" hidden></div>
+              </div>
+            </section>
+            <section class="gh-daily-log" aria-labelledby="ghori-upcoming-title">
+              <div class="gh-section-head">
+                <h3 id="ghori-upcoming-title">Upcoming reminders</h3>
+                <button type="button" class="gh-text-button" id="ghori-today-add-reminder">Add reminder</button>
+              </div>
+              <p class="gh-muted" id="ghori-upcoming-empty">No reminders due in the next 48 hours.</p>
+              <ul id="ghori-upcoming-reminders" hidden></ul>
+            </section>
+          </div>
           <section class="gh-daily-log" aria-labelledby="ghori-log-title">
             <div class="gh-section-head">
               <h3 id="ghori-log-title">Today’s log</h3>
@@ -322,6 +351,47 @@
           </section>
         </div>
       </section>
+      <section id="ghori-reminders" aria-labelledby="ghori-reminders-title" hidden>
+        <div class="gh-heading">
+          <h2 id="ghori-reminders-title">Reminders</h2>
+          <button type="button" class="gh-button" data-main id="ghori-add-reminder">Add reminder</button>
+        </div>
+        <form class="gh-editor" id="ghori-reminder-form" hidden>
+          <h3 id="ghori-reminder-form-title">Add reminder</h3>
+          <div class="gh-form-line">
+            <label class="gh-field">Event name<input id="ghori-reminder-name" required maxlength="90"></label>
+            <label class="gh-field">Date<input id="ghori-reminder-date" type="date" required></label>
+            <label class="gh-field">Time<input id="ghori-reminder-time" type="time" required></label>
+          </div>
+          <div class="gh-form-line">
+            <label class="gh-field">Repeat
+              <select id="ghori-reminder-repeat">
+                <option value="never">Never</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+            <label class="gh-field">Linked task<select id="ghori-reminder-task"></select></label>
+          </div>
+          <label class="gh-field">Notes<textarea id="ghori-reminder-notes" rows="2" maxlength="500"></textarea></label>
+          <label class="gh-check"><input id="ghori-reminder-show" type="checkbox" checked>Show on Today</label>
+          <div class="gh-actions">
+            <button type="submit" class="gh-button" data-main>Save reminder</button>
+            <button type="button" class="gh-button" id="ghori-close-reminder-form">Cancel</button>
+          </div>
+        </form>
+        <p class="gh-empty" id="ghori-reminders-empty">No reminders yet.</p>
+        <ul id="ghori-reminder-list"></ul>
+      </section>
+      <dialog class="gh-reminder-dialog" id="ghori-reminder-delete-dialog" aria-labelledby="ghori-reminder-delete-title" aria-describedby="ghori-reminder-delete-name">
+        <h3 id="ghori-reminder-delete-title">Delete reminder?</h3>
+        <p id="ghori-reminder-delete-name"></p>
+        <div class="gh-actions">
+          <button type="button" class="gh-button" id="ghori-keep-reminder" autofocus>Keep reminder</button>
+          <button type="button" class="gh-button" data-main id="ghori-confirm-delete-reminder">Delete reminder</button>
+        </div>
+      </dialog>
       <p id="ghori-announcement" class="gh-sr" role="status"></p>
     </main>
   </div>
@@ -363,6 +433,12 @@
   const palette = ["#2256ce", "#24377a", "#5498ed", "#14869d", "#839de1", "#7867ac", "#42628e", "#4ba5a0"];
   const taskColors = new Map(["App design", "Development", "Planning", "Team sync", "Admin"]
     .map((task, index) => [task, palette[index]]));
+  const reminderStorageKey = "ghori-reminders-v1";
+  const repeatLabels = { never: "", daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
+  const reminders = loadReminders();
+  let editingReminder = null;
+  let reminderToDelete = null;
+  let reminderMinute;
 
   function startOfDay(time, offset = 0) {
     const date = new Date(time);
@@ -657,6 +733,7 @@
     date.textContent = dateFormat.format(now);
     renderLog(now);
     renderStats(now);
+    renderReminders();
   }
 
   function finishInterval(end) {
@@ -831,17 +908,235 @@
     notify("Saved " + task + ".");
   });
 
-  const navigation = [...root.querySelectorAll("[data-view]")];
-  for (const button of navigation) {
-    button.addEventListener("click", () => {
-      for (const item of navigation) {
-        const selected = item === button;
-        if (selected) item.setAttribute("aria-current", "page");
-        else item.removeAttribute("aria-current");
-        element(item.dataset.view).hidden = !selected;
+  function loadReminders() {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(reminderStorageKey));
+      if (Array.isArray(stored)) {
+        return stored.filter((reminder) => reminder && typeof reminder.name === "string" &&
+          typeof reminder.when === "string" && Number.isFinite(Date.parse(reminder.when)) &&
+          Object.hasOwn(repeatLabels, reminder.repeat));
       }
-    });
+    } catch {
+      // The preview still works when its browser denies storage access.
+    }
+    const now = Date.now();
+    return [
+      { name: "Design review", hours: 4, task: "Team sync", notes: "Bring the latest mockup.", repeat: "never" },
+      { name: "Weekly planning", hours: 26, task: "Planning", notes: "", repeat: "weekly" },
+      { name: "Send progress update", hours: 96, task: "", notes: "", repeat: "never" }
+    ].map(({ name, hours, task, notes, repeat }) => ({
+      name, when: localISO(now + hours * hourMs).slice(0, 16), task, notes, repeat,
+      showOnToday: true, dismissedDate: null, canceledAt: null
+    }));
   }
+
+  function saveReminders() {
+    try {
+      window.localStorage.setItem(reminderStorageKey, JSON.stringify(reminders));
+    } catch {
+      // Keep changes in memory for this preview session.
+    }
+    renderReminders();
+  }
+
+  function nextReminderTime(reminder, now) {
+    const first = Date.parse(reminder.when);
+    const reference = reminder.canceledAt ?? now;
+    if (first > reference || reminder.repeat === "never") return first;
+
+    const firstDay = startOfDay(first);
+    const time = reminder.when.split("T")[1];
+    if (reminder.repeat === "monthly") {
+      const original = new Date(firstDay);
+      const current = new Date(reference);
+      const months = (current.getFullYear() - original.getFullYear()) * 12 + current.getMonth() - original.getMonth();
+      const occurrence = (offset) => {
+        const date = new Date(firstDay);
+        date.setMonth(original.getMonth() + offset, 1);
+        const lastDay = new Date(date);
+        lastDay.setMonth(date.getMonth() + 1, 0);
+        date.setDate(Math.min(original.getDate(), lastDay.getDate()));
+        return atTime(date.getTime(), time);
+      };
+      const candidate = occurrence(months);
+      return candidate > reference ? candidate : occurrence(months + 1);
+    }
+    const elapsedDays = Math.round((startOfDay(reference) - firstDay) / (24 * hourMs));
+    const interval = reminder.repeat === "weekly" ? 7 : 1;
+    const offset = Math.floor(elapsedDays / interval) * interval;
+    const candidate = atTime(startOfDay(firstDay, offset), time);
+    return candidate > reference ? candidate : atTime(startOfDay(firstDay, offset + interval), time);
+  }
+
+  function reminderButton(label, reminder, onClick) {
+    const button = create("button", "gh-text-button", label);
+    button.type = "button";
+    button.setAttribute("aria-label", label + " " + reminder.name);
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  function reminderRow(reminder, due, onToday, now) {
+    const row = create("li", "gh-reminder-entry");
+    const details = create("div", "gh-reminder-details");
+    const timing = weekdayFormat.format(due) + ", " + shortDate.format(due) + " · " + timeFormat.format(due);
+    const status = reminder.canceledAt !== null ? "Canceled"
+      : due <= now ? "Past"
+      : reminder.dismissedDate === dateKey(due) ? "Dismissed" : "";
+    const metadata = [timing, repeatLabels[reminder.repeat], status].filter(Boolean).join(" · ");
+    details.append(create("p", "gh-entry-name", reminder.name), create("p", "gh-muted", metadata));
+    if (!onToday && reminder.notes) details.append(create("p", "gh-muted gh-notes", reminder.notes));
+    if (!onToday && reminder.task) details.append(create("p", "gh-muted", "Task · " + reminder.task));
+    const actions = create("div", "gh-actions gh-reminder-actions");
+    if (onToday) {
+      if (reminder.task && reminder.task !== active?.task) {
+        const label = active ? "Switch to " + reminder.task : "Start " + reminder.task;
+        const track = reminderButton(label, reminder, () => startTask(reminder.task));
+        track.setAttribute("aria-label", label + " for " + reminder.name);
+        actions.append(track);
+      }
+      actions.append(reminderButton("Dismiss", reminder, () => {
+        reminder.dismissedDate = dateKey(due);
+        saveReminders();
+        element("today-add-reminder").focus();
+        notify("Dismissed " + reminder.name + ".");
+      }));
+    } else {
+      actions.append(reminderButton("Edit", reminder, () => openReminderEditor(reminder)));
+      if (reminder.canceledAt === null && due > now) {
+        actions.append(reminderButton("Cancel", reminder, () => {
+          reminder.canceledAt = Date.now();
+          saveReminders();
+          element("add-reminder").focus();
+          notify("Canceled " + reminder.name + ".");
+        }));
+      }
+      actions.append(reminderButton("Delete", reminder, () => {
+        reminderToDelete = reminder;
+        element("reminder-delete-name").textContent = reminder.name;
+        element("reminder-delete-dialog").showModal();
+      }));
+    }
+    row.append(details, actions);
+    return row;
+  }
+
+  function renderReminders(now = Date.now()) {
+    reminderMinute = Math.floor(now / 60000);
+    const schedule = reminders.map((reminder) => ({ reminder, due: nextReminderTime(reminder, now) }))
+      .sort((a, b) => a.due - b.due);
+    const upcoming = schedule.filter(({ reminder, due }) =>
+      reminder.showOnToday && reminder.canceledAt === null && due > now &&
+      due <= now + 48 * hourMs && reminder.dismissedDate !== dateKey(due));
+    element("upcoming-empty").hidden = upcoming.length > 0;
+    element("upcoming-reminders").hidden = upcoming.length === 0;
+    element("upcoming-reminders").replaceChildren(...upcoming.map(({ reminder, due }) =>
+      reminderRow(reminder, due, true, now)));
+    element("reminders-empty").hidden = schedule.length > 0;
+    element("reminder-list").replaceChildren(...schedule.map(({ reminder, due }) =>
+      reminderRow(reminder, due, false, now)));
+  }
+
+  function openReminderEditor(reminder = null) {
+    editingReminder = reminder;
+    const [date, time] = reminder?.when.split("T") ?? ["", ""];
+    element("reminder-form-title").textContent = reminder ? "Edit reminder" : "Add reminder";
+    element("reminder-name").value = reminder?.name ?? "";
+    element("reminder-name").setCustomValidity("");
+    element("reminder-date").value = date;
+    element("reminder-time").value = time;
+    element("reminder-time").setCustomValidity("");
+    element("reminder-repeat").value = reminder?.repeat ?? "never";
+    element("reminder-notes").value = reminder?.notes ?? "";
+    element("reminder-show").checked = reminder?.showOnToday ?? true;
+    const taskPicker = element("reminder-task");
+    const tasks = [...new Set([active?.task, reminder?.task, ...entries.map(({ task }) => task)].filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    taskPicker.replaceChildren(...["", ...tasks].map((task) => {
+      const option = create("option", "", task || "None");
+      option.value = task;
+      return option;
+    }));
+    taskPicker.value = reminder?.task ?? "";
+    element("reminder-form").hidden = false;
+    element("reminder-name").focus();
+  }
+
+  function closeReminderEditor() {
+    element("reminder-form").hidden = true;
+    editingReminder = null;
+    element("add-reminder").focus();
+  }
+
+  const navigation = [...root.querySelectorAll("[data-view]")];
+  function showView(view) {
+    for (const item of navigation) {
+      const selected = item.dataset.view === view;
+      if (selected) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+      element(item.dataset.view).hidden = !selected;
+    }
+  }
+
+  for (const button of navigation) {
+    button.addEventListener("click", () => showView(button.dataset.view));
+  }
+  element("today-add-reminder").addEventListener("click", () => {
+    showView("reminders");
+    openReminderEditor();
+  });
+  element("add-reminder").addEventListener("click", () => openReminderEditor());
+  element("close-reminder-form").addEventListener("click", closeReminderEditor);
+  element("reminder-name").addEventListener("input", () => element("reminder-name").setCustomValidity(""));
+  for (const field of ["reminder-date", "reminder-time"]) {
+    element(field).addEventListener("input", () => element("reminder-time").setCustomValidity(""));
+  }
+  element("reminder-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const nameInput = element("reminder-name");
+    const timeInput = element("reminder-time");
+    const name = nameInput.value.trim();
+    const when = element("reminder-date").value + "T" + timeInput.value;
+    if (!name) {
+      nameInput.setCustomValidity("Enter an event name.");
+      nameInput.reportValidity();
+      return;
+    }
+    if (!Number.isFinite(Date.parse(when))) {
+      timeInput.setCustomValidity("Choose a valid date and time.");
+      timeInput.reportValidity();
+      return;
+    }
+    const repeat = element("reminder-repeat").value;
+    const showOnToday = element("reminder-show").checked;
+    const reminder = editingReminder ?? { dismissedDate: null, canceledAt: null };
+    if (reminder.when !== when || reminder.repeat !== repeat || (showOnToday && !reminder.showOnToday)) {
+      reminder.dismissedDate = null;
+    }
+    Object.assign(reminder, {
+      name, when, repeat, showOnToday,
+      notes: element("reminder-notes").value.trim(),
+      task: element("reminder-task").value
+    });
+    if (!editingReminder) reminders.push(reminder);
+    saveReminders();
+    closeReminderEditor();
+    notify("Saved " + name + ".");
+  });
+  element("keep-reminder").addEventListener("click", () => element("reminder-delete-dialog").close());
+  element("reminder-delete-dialog").addEventListener("close", () => { reminderToDelete = null; });
+  element("confirm-delete-reminder").addEventListener("click", () => {
+    const index = reminders.indexOf(reminderToDelete);
+    if (index === -1) return;
+    const [reminder] = reminders.splice(index, 1);
+    reminderToDelete = null;
+    element("reminder-delete-dialog").close();
+    if (editingReminder === reminder) closeReminderEditor();
+    saveReminders();
+    element("add-reminder").focus();
+    notify("Deleted " + reminder.name + ".");
+  });
+
   const periods = [...root.querySelectorAll("[data-days]")];
   for (const button of periods) {
     button.addEventListener("click", () => {
@@ -862,6 +1157,8 @@
     const now = currentTime();
     renderClock(now);
     if (element("today-date").dateTime !== dateKey(now)) renderEntries(now);
+    const reminderNow = Date.now();
+    if (Math.floor(reminderNow / 60000) !== reminderMinute) renderReminders(reminderNow);
   }, 1000);
 })();
 </script>
