@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghori</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <section id="ghori-design" aria-label="Ghori time tracker design">
+
+    <div class="gh-window">
+      <header class="gh-header">
+        <div class="gh-brand"><span class="gh-brand-mark" aria-hidden="true"><span class="gh-clock-mark"></span></span>Ghori</div>
+        <nav class="gh-nav" aria-label="Time tracker">
+          <button type="button" data-view="today" aria-current="page" aria-controls="ghori-today">Today</button>
+          <button type="button" data-view="history" aria-controls="ghori-history">History</button>
+          <button type="button" data-view="stats" aria-controls="ghori-stats">Statistics</button>
+          <button type="button" data-view="reminders" aria-controls="ghori-reminders">Reminders</button>
+        </nav>
+        <span class="gh-sample gh-muted">Sample data</span>
+      </header>
+      <main class="gh-main">
+        <section id="ghori-today" aria-labelledby="ghori-today-title">
+          <div class="gh-heading">
+            <h2 id="ghori-today-title">Today</h2>
+            <time class="gh-muted" id="ghori-today-date"></time>
+          </div>
+          <div class="gh-today-grid">
+            <div class="gh-today-sidebar">
+              <section class="gh-timer" aria-labelledby="ghori-task">
+                <div class="gh-section-head">
+                  <h3 class="gh-task" id="ghori-task">Timer</h3>
+                  <div class="gh-state" id="ghori-state" hidden><span class="gh-dot" aria-hidden="true"></span><span id="ghori-state-label">Tracking</span></div>
+                </div>
+                <span class="gh-clock" id="ghori-clock" role="timer" aria-label="Elapsed time">00:00:00</span>
+                <div class="gh-started" id="ghori-started" hidden></div>
+                <div class="gh-actions" id="ghori-running-actions" hidden>
+                  <button type="button" class="gh-button" id="ghori-end"><span class="gh-action-icon" aria-hidden="true">□</span>End</button>
+                  <button type="button" class="gh-button" id="ghori-pause-resume">Pause</button>
+                  <button type="button" class="gh-button" data-main id="ghori-switch" aria-expanded="false" aria-controls="ghori-picker"><span class="gh-action-icon" aria-hidden="true">⇄</span>Switch task</button>
+                </div>
+                <div class="gh-picker" id="ghori-picker">
+                  <form id="ghori-task-form" class="gh-form-line">
+                    <label class="gh-field"><span id="ghori-task-label">Task</span><input id="ghori-task-input" autocomplete="off" required maxlength="90"></label>
+                    <div class="gh-actions">
+                      <button class="gh-button" data-main type="submit" id="ghori-task-submit">Start</button>
+                      <button class="gh-button" type="button" id="ghori-cancel-switch" hidden>Cancel</button>
+                    </div>
+                  </form>
+                  <div class="gh-recents" id="ghori-recent" hidden></div>
+                </div>
+              </section>
+              <section class="gh-daily-log" aria-labelledby="ghori-upcoming-title">
+                <div class="gh-section-head">
+                  <h3 id="ghori-upcoming-title">Upcoming reminders</h3>
+                  <button type="button" class="gh-text-button" id="ghori-today-add-reminder">Add reminder</button>
+                </div>
+                <p class="gh-muted" id="ghori-upcoming-empty">No reminders due in the next 48 hours.</p>
+                <ul id="ghori-upcoming-reminders" hidden></ul>
+              </section>
+            </div>
+            <section class="gh-daily-log" aria-labelledby="ghori-log-title">
+              <div class="gh-section-head">
+                <h3 id="ghori-log-title">Today’s log</h3>
+                <p class="gh-muted gh-total" id="ghori-day-total" hidden></p>
+              </div>
+              <p class="gh-empty" id="ghori-day-empty">No entries yet.</p>
+              <ul id="ghori-day-entries" aria-label="Completed entries today" hidden></ul>
+            </section>
+          </div>
+        </section>
+        <section id="ghori-history" aria-labelledby="ghori-history-title" hidden>
+          <div class="gh-heading">
+            <h2 id="ghori-history-title">History</h2>
+            <button type="button" class="gh-button" id="ghori-add"><span class="gh-action-icon" aria-hidden="true">+</span>Add entry</button>
+          </div>
+          <form class="gh-editor" id="ghori-editor" hidden>
+            <h3 id="ghori-editor-title">Add entry</h3>
+            <div class="gh-form-line">
+              <label class="gh-field">Task<input id="ghori-editor-task" required maxlength="90"></label>
+              <label class="gh-field">Start time<input id="ghori-editor-start" type="datetime-local" step="1" required></label>
+              <label class="gh-field">End time<input id="ghori-editor-end" type="datetime-local" step="1" required></label>
+            </div>
+            <div class="gh-actions">
+              <button class="gh-button" type="submit" data-main>Save entry</button>
+              <button class="gh-button" type="button" id="ghori-cancel-edit">Cancel</button>
+            </div>
+          </form>
+          <p class="gh-empty" id="ghori-history-empty">No entries yet.</p>
+          <div id="ghori-history-entries"></div>
+        </section>
+        <section id="ghori-stats" aria-labelledby="ghori-stats-title" hidden>
+          <div class="gh-heading">
+            <h2 id="ghori-stats-title">Statistics</h2>
+            <div class="gh-period" aria-label="Reporting period" role="group">
+              <button type="button" data-days="1" aria-pressed="false">Today</button>
+              <button type="button" data-days="7" aria-pressed="true">Last 7 days</button>
+              <button type="button" data-days="30" aria-pressed="false">Last 30 days</button>
+            </div>
+          </div>
+          <p class="gh-empty" id="ghori-stats-empty">No time logged for this period.</p>
+          <div class="gh-stats-data" id="ghori-stats-data" hidden>
+            <dl class="gh-metrics" aria-label="Period totals">
+              <div class="gh-metric"><dt>Time logged</dt><dd id="ghori-stats-total"></dd></div>
+              <div class="gh-metric"><dt>Entries</dt><dd id="ghori-stats-count"></dd></div>
+              <div class="gh-metric"><dt>Tasks</dt><dd id="ghori-stats-tasks"></dd></div>
+            </dl>
+            <div class="gh-stats-panels">
+              <section class="gh-chart-card" aria-labelledby="ghori-trend-title">
+                <div class="gh-section-head">
+                  <h3 id="ghori-trend-title">Daily activity</h3>
+                  <p class="gh-muted" id="ghori-trend-detail"></p>
+                </div>
+                <div class="gh-trend" id="ghori-trend">
+                  <div class="gh-scale gh-axis" id="ghori-trend-scale" aria-hidden="true"></div>
+                  <div>
+                    <ul class="gh-trend-bars" id="ghori-trend-bars" aria-labelledby="ghori-trend-title"></ul>
+                    <div class="gh-trend-labels gh-axis" id="ghori-trend-labels" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </section>
+              <section class="gh-chart-card" aria-labelledby="ghori-breakdown-title">
+                <div class="gh-section-head"><h3 id="ghori-breakdown-title">Time by task</h3></div>
+                <div class="gh-mix">
+                  <div class="gh-donut" id="ghori-donut" aria-hidden="true"></div>
+                  <ul class="gh-legend" id="ghori-breakdown" aria-label="Time and share by task"></ul>
+                </div>
+              </section>
+            </div>
+            <section class="gh-chart-card" aria-labelledby="ghori-timeline-title">
+              <div class="gh-section-head">
+                <h3 id="ghori-timeline-title">Day timeline</h3>
+                <label class="gh-timeline-picker" id="ghori-timeline-picker">
+                  <span class="gh-sr">Timeline date</span>
+                  <select id="ghori-timeline-day"></select>
+                </label>
+              </div>
+              <p class="gh-empty" id="ghori-timeline-empty" hidden>No time logged that day.</p>
+              <div id="ghori-timeline-data">
+                <div class="gh-timeline-tracks" id="ghori-timeline-tracks"></div>
+                <div class="gh-timeline-labels gh-axis" id="ghori-timeline-labels" aria-hidden="true"></div>
+                <ul class="gh-timeline-key" id="ghori-timeline-key" aria-label="Tasks in the selected day"></ul>
+              </div>
+            </section>
+          </div>
+        </section>
+        <section id="ghori-reminders" aria-labelledby="ghori-reminders-title" hidden>
+          <div class="gh-heading">
+            <h2 id="ghori-reminders-title">Reminders</h2>
+            <button type="button" class="gh-button" data-main id="ghori-add-reminder">Add reminder</button>
+          </div>
+          <form class="gh-editor" id="ghori-reminder-form" hidden>
+            <h3 id="ghori-reminder-form-title">Add reminder</h3>
+            <div class="gh-form-line">
+              <label class="gh-field">Event name<input id="ghori-reminder-name" required maxlength="90"></label>
+              <label class="gh-field">Date<input id="ghori-reminder-date" type="date" required></label>
+              <label class="gh-field">Time<input id="ghori-reminder-time" type="time" required></label>
+            </div>
+            <div class="gh-form-line">
+              <label class="gh-field">Repeat
+                <select id="ghori-reminder-repeat">
+                  <option value="never">Never</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </label>
+              <label class="gh-field">Linked task<select id="ghori-reminder-task"></select></label>
+            </div>
+            <label class="gh-field">Notes<textarea id="ghori-reminder-notes" rows="2" maxlength="500"></textarea></label>
+            <label class="gh-check"><input id="ghori-reminder-show" type="checkbox" checked>Show on Today</label>
+            <div class="gh-actions">
+              <button type="submit" class="gh-button" data-main>Save reminder</button>
+              <button type="button" class="gh-button" id="ghori-close-reminder-form">Cancel</button>
+            </div>
+          </form>
+          <p class="gh-empty" id="ghori-reminders-empty">No reminders yet.</p>
+          <ul id="ghori-reminder-list"></ul>
+        </section>
+        <dialog class="gh-reminder-dialog" id="ghori-reminder-delete-dialog" aria-labelledby="ghori-reminder-delete-title" aria-describedby="ghori-reminder-delete-name">
+          <h3 id="ghori-reminder-delete-title">Delete reminder?</h3>
+          <p id="ghori-reminder-delete-name"></p>
+          <div class="gh-actions">
+            <button type="button" class="gh-button" id="ghori-keep-reminder" autofocus>Keep reminder</button>
+            <button type="button" class="gh-button" data-main id="ghori-confirm-delete-reminder">Delete reminder</button>
+          </div>
+        </dialog>
+        <p id="ghori-announcement" class="gh-sr" role="status"></p>
+      </main>
+    </div>
+  </section>
+</body>
+</html>
