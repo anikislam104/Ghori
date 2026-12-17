@@ -8,7 +8,8 @@
     return node;
   };
 
-  const timeFormat = new Intl.DateTimeFormat("en-CA", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+  const hourFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: true });
   const dateFormat = new Intl.DateTimeFormat("en-CA", { weekday: "long", month: "long", day: "numeric" });
   const shortDate = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric" });
   const weekdayFormat = new Intl.DateTimeFormat("en-CA", { weekday: "short" });
@@ -208,8 +209,12 @@
       const hour = index * 6;
       const start = new Date(selected.day).setHours(hour, 0, 0, 0);
       const end = new Date(selected.day).setHours(hour + 6, 0, 0, 0);
-      const label = String(hour).padStart(2, "0") + "–" + String(hour + 6).padStart(2, "0");
-      return { elapsed: totalTime(clipEntries(start, end, selected.entries)), label, description: label + " hours", selected: false };
+      return {
+        elapsed: totalTime(clipEntries(start, end, selected.entries)),
+        label: hourFormat.format(start),
+        description: timeRange({ start, end }),
+        selected: false
+      };
     });
     const stepHours = Math.max(1, Math.ceil(Math.max(...buckets.map(({ elapsed }) => elapsed)) / (3 * hourMs)));
     const maximum = 3 * stepHours * hourMs;
@@ -333,7 +338,6 @@
     date.textContent = dateFormat.format(now);
     renderLog(now);
     renderStats(now);
-    renderReminders();
   }
 
   function finishInterval(end) {
@@ -364,9 +368,7 @@
   function renderTimer() {
     const paused = active?.runningSince === null;
     element("task").textContent = active ? active.task : "Timer";
-    element("state").hidden = !active;
-    element("state").dataset.paused = String(paused);
-    element("state-label").textContent = paused ? "Paused" : "Tracking";
+    element("state").hidden = !paused;
     element("started").textContent = active ? "Started at " + timeFormat.format(active.startedAt) : "";
     element("started").hidden = !active;
     element("running-actions").hidden = !active;
@@ -589,12 +591,6 @@
     if (!onToday && reminder.task) details.append(create("p", "gh-muted", "Task · " + reminder.task));
     const actions = create("div", "gh-actions gh-reminder-actions");
     if (onToday) {
-      if (reminder.task && reminder.task !== active?.task) {
-        const label = active ? "Switch to " + reminder.task : "Start " + reminder.task;
-        const track = reminderButton(label, reminder, () => startTask(reminder.task));
-        track.setAttribute("aria-label", label + " for " + reminder.name);
-        actions.append(track);
-      }
       actions.append(reminderButton("Dismiss", reminder, () => {
         reminder.dismissedDate = dateKey(due);
         saveReminders();
@@ -753,6 +749,7 @@
   renderTimer();
   renderPicker(!active);
   renderEntries();
+  renderReminders();
   window.setInterval(() => {
     const now = currentTime();
     renderClock(now);

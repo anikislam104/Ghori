@@ -19,6 +19,7 @@ body { margin: 0; }
 #ghori-design h2, #ghori-design h3, #ghori-design p, #ghori-design ul { margin: 0; }
 #ghori-design ul { padding: 0; list-style: none; }
 #ghori-design button, #ghori-design input, #ghori-design select, #ghori-design textarea { font: inherit; }
+#ghori-design button:enabled { cursor: pointer; }
 #ghori-design :is(button, input, select, textarea):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -46,6 +47,9 @@ body { margin: 0; }
   left: 50%; top: 50%; width: 3px; height: 1.5px; transform: translateY(-50%);
 }
 #ghori-design .gh-action-icon { flex: 0 0 16px; font-size: 16px; line-height: 1; text-align: center; }
+#ghori-design .gh-stop-icon {
+  flex: none; width: 10px; height: 10px; border-radius: 2px; background: currentColor;
+}
 #ghori-design .gh-nav { display: flex; flex-wrap: wrap; gap: 2px; }
 #ghori-design .gh-nav button, #ghori-design .gh-text-button {
   background: transparent; border: 0; color: var(--quiet); min-height: 44px; padding: 0 clamp(5px, 1.3vw, 12px);
@@ -53,7 +57,7 @@ body { margin: 0; }
 #ghori-design .gh-nav button { border-bottom: 2px solid transparent; border-top: 2px solid transparent; }
 #ghori-design .gh-nav button[aria-current="page"] { color: var(--accent); font-weight: 650; border-bottom-color: var(--accent); }
 #ghori-design .gh-sample { margin-inline-start: auto; }
-#ghori-design .gh-text-button { color: var(--accent); font-weight: 650; }
+#ghori-design .gh-text-button { color: var(--accent); font-weight: 650; border-radius: 7px; }
 #ghori-design .gh-main { padding: clamp(12px, 2.5vw, 24px); }
 #ghori-design .gh-heading, #ghori-design .gh-section-head {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
@@ -76,10 +80,8 @@ body { margin: 0; }
 #ghori-design .gh-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 #ghori-design .gh-timer > .gh-actions { margin-top: 9px; }
 #ghori-design .gh-task { font-size: 16px; font-weight: 650; overflow-wrap: anywhere; min-width: 0; }
-#ghori-design .gh-state { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: 12px; }
-#ghori-design .gh-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-#ghori-design .gh-state[data-paused="true"] { color: var(--quiet); }
-#ghori-design .gh-state[data-paused="true"] .gh-dot { background: transparent; border: 1px solid currentColor; }
+#ghori-design .gh-state { display: flex; align-items: center; gap: 6px; color: var(--quiet); font-size: 12px; }
+#ghori-design .gh-dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; }
 #ghori-design .gh-clock {
   display: block; color: var(--ink); font: 600 clamp(34px, 6vw, 49px)/1.12 system-ui, sans-serif;
   font-variant-numeric: tabular-nums; letter-spacing: -.055em; margin: 4px 0 2px;
@@ -90,9 +92,11 @@ body { margin: 0; }
   min-height: 36px; padding: 0 11px; border: 1px solid var(--field-line); border-radius: 7px;
   color: var(--ink); background: var(--paper); font-weight: 630;
 }
-#ghori-design .gh-button:hover, #ghori-design .gh-task-chip:hover, #ghori-design .gh-period button:hover { background: var(--soft); }
+#ghori-design :is(.gh-button, .gh-text-button, .gh-task-chip, .gh-period button, .gh-nav button):enabled:hover {
+  background: var(--soft); color: var(--accent-hover);
+}
 #ghori-design .gh-button[data-main] { background: var(--accent); color: var(--paper); border-color: transparent; }
-#ghori-design .gh-button[data-main]:hover { background: var(--accent-hover); }
+#ghori-design .gh-button[data-main]:enabled:hover { background: var(--accent-hover); color: var(--soft); }
 #ghori-design .gh-button[aria-expanded="true"] { background: var(--soft); color: var(--accent); border-color: var(--accent); }
 #ghori-design .gh-picker { margin-top: 11px; }
 #ghori-design .gh-form-line { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; }
