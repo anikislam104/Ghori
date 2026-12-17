@@ -29,9 +29,9 @@ Enable **Show on Today** to display the next occurrence during the 48 hours befo
 
 ## Storage
 
-The timer and time log reset when the page reloads.
+Ghori saves time entries, the active timer, and reminders in browser local storage when available. Reopen Ghori at the same address in the same browser profile to see previous days in **History**.
 
-Reminders use your device clock. Changes save in browser local storage when available.
+Time tracking and reminders use your device clock. A running timer counts the time while Ghori is closed. A paused timer stays paused when you reopen it.
 
 ## Project files
 

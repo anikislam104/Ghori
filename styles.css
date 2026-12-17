@@ -20,7 +20,7 @@ body { margin: 0; }
 #ghori-design ul { padding: 0; list-style: none; }
 #ghori-design button, #ghori-design input, #ghori-design select, #ghori-design textarea { font: inherit; }
 #ghori-design button:enabled { cursor: pointer; }
-#ghori-design :is(button, input, select, textarea):focus-visible {
+#ghori-design :is(button, input, select, textarea, a[href]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -56,9 +56,16 @@ body { margin: 0; }
 }
 #ghori-design .gh-nav button { border-bottom: 2px solid transparent; border-top: 2px solid transparent; }
 #ghori-design .gh-nav button[aria-current="page"] { color: var(--accent); font-weight: 650; border-bottom-color: var(--accent); }
-#ghori-design .gh-sample { margin-inline-start: auto; }
+#ghori-design .gh-sample {
+  display: inline-flex; align-items: center; min-height: 36px; margin-inline-start: auto;
+  color: var(--accent); font-size: 13px;
+}
+#ghori-design .gh-sample:hover { color: var(--accent-hover); }
 #ghori-design .gh-text-button { color: var(--accent); font-weight: 650; border-radius: 7px; }
 #ghori-design .gh-main { padding: clamp(12px, 2.5vw, 24px); }
+#ghori-design .gh-storage-notice {
+  margin-bottom: 12px; padding: 8px 11px; border-radius: 7px; background: var(--soft);
+}
 #ghori-design .gh-heading, #ghori-design .gh-section-head {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
 }
@@ -219,11 +226,8 @@ body { margin: 0; }
 @media (max-width: 619px) {
   #ghori-design .gh-today-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 450px) {
-  #ghori-design .gh-sample { display: none; }
-}
 @media (pointer: coarse) {
-  #ghori-design .gh-button, #ghori-design .gh-task-chip, #ghori-design .gh-period button, #ghori-design input:not([type="checkbox"]), #ghori-design .gh-timeline-picker select, #ghori-design .gh-check, #ghori-design .gh-field select { min-height: 44px; }
+  #ghori-design .gh-button, #ghori-design .gh-task-chip, #ghori-design .gh-period button, #ghori-design input:not([type="checkbox"]), #ghori-design .gh-timeline-picker select, #ghori-design .gh-check, #ghori-design .gh-field select, #ghori-design .gh-sample { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #ghori-design .gh-trend-bar { transition: none; }

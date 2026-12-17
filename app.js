@@ -22,13 +22,16 @@
   const notify = (message) => { element("announcement").textContent = message; };
 
   const hourMs = 3600000;
+  const demoMode = new URLSearchParams(window.location.search).has("demo");
   const demoStart = new Date().setHours(14, 28, 42, 0);
   const openedAt = performance.now();
-  const currentTime = () => demoStart + Math.floor(performance.now() - openedAt);
-  const entries = makeSampleEntries(demoStart);
-  let active = createSession("App design", atTime(demoStart, "14:06"));
+  const currentTime = demoMode ? () => demoStart + Math.floor(performance.now() - openedAt) : Date.now;
+  const trackerStorageKey = "ghori-tracker-v1";
+  let trackerSnapshot = null;
+  let entries = demoMode ? makeSampleEntries(demoStart) : [];
+  let active = demoMode ? createSession("App design", atTime(demoStart, "14:06")) : null;
   let reportDays = 7;
-  let timelineDay = startOfDay(demoStart);
+  let timelineDay = startOfDay(currentTime());
   let editing = null;
 
   const palette = ["#2256ce", "#24377a", "#5498ed", "#14869d", "#839de1", "#7867ac", "#42628e", "#4ba5a0"];
@@ -118,7 +121,7 @@
   }
 
   function renderClock(now = currentTime()) {
-    const currentInterval = now - (active?.runningSince ?? now);
+    const currentInterval = Math.max(0, now - (active?.runningSince ?? now));
     const seconds = Math.floor(((active?.elapsedMs ?? 0) + currentInterval) / 1000);
     element("clock").textContent = [
       Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60
@@ -340,29 +343,132 @@
     renderStats(now);
   }
 
+  function renderTracker() {
+    renderTimer();
+    renderPicker(!active);
+    renderEntries();
+  }
+
+  function showStorageNotice(message = "") {
+    const notice = element("storage-notice");
+    notice.textContent = message;
+    notice.hidden = !message;
+  }
+
+  function restoreTracker() {
+    let snapshot;
+    try {
+      snapshot = window.localStorage.getItem(trackerStorageKey);
+    } catch {
+      showStorageNotice("Browser storage is unavailable. Time records are kept in this tab.");
+      return "unavailable";
+    }
+    if (snapshot === trackerSnapshot) return "ready";
+
+    let saved;
+    try {
+      saved = snapshot === null ? { entries: [], active: null } : JSON.parse(snapshot);
+      const isTimestamp = (value) => Number.isFinite(value) && Math.abs(value) <= 8.64e15;
+      const validEntries = Array.isArray(saved?.entries) && saved.entries.every((entry) =>
+        typeof entry?.task === "string" && isTimestamp(entry.start) &&
+        isTimestamp(entry.end) && entry.end > entry.start
+      );
+      const session = saved?.active;
+      const validSession = session === null || (typeof session?.task === "string" &&
+        isTimestamp(session.startedAt) && (session.runningSince === null || isTimestamp(session.runningSince)) &&
+        Number.isFinite(session.elapsedMs) && session.elapsedMs >= 0);
+      if (!validEntries || !validSession) throw new Error("Invalid time log");
+    } catch {
+      showStorageNotice("Ghori couldn’t load your saved log. Time changes are kept in this tab.");
+      return "unavailable";
+    }
+
+    entries = saved.entries;
+    active = saved.active;
+    trackerSnapshot = snapshot;
+    if (editing) {
+      const original = editing;
+      editing = entries.find(({ task, start, end }) =>
+        task === original.task && start === original.start && end === original.end) ?? null;
+      if (!editing) element("editor").hidden = true;
+    }
+    showStorageNotice();
+    return "restored";
+  }
+
+  function saveTracker() {
+    const snapshot = JSON.stringify({ entries, active });
+    if (snapshot === trackerSnapshot) return;
+    try {
+      window.localStorage.setItem(trackerStorageKey, snapshot);
+      trackerSnapshot = snapshot;
+      showStorageNotice();
+    } catch {
+      showStorageNotice("Ghori couldn’t save the time log. Changes are kept in this tab.");
+    }
+  }
+
+  function updateTracker(change) {
+    if (demoMode) {
+      change();
+      return;
+    }
+    const priorSnapshot = trackerSnapshot;
+    const apply = () => {
+      const status = restoreTracker();
+      if (status === "restored") renderTracker();
+      if (trackerSnapshot !== priorSnapshot) {
+        notify("The time log was updated. Try that action again.");
+        return;
+      }
+      change();
+      if (status !== "unavailable") saveTracker();
+    };
+
+    // Serialize changes across tabs when the browser supports Web Locks.
+    const locks = window.navigator?.locks;
+    if (!locks) {
+      apply();
+      return;
+    }
+    let acquired = false;
+    locks.request(trackerStorageKey, () => {
+      acquired = true;
+      apply();
+    }).catch((error) => {
+      if (acquired) throw error;
+      apply();
+    });
+  }
+
   function finishInterval(end) {
     const { task, runningSince } = active;
     if (runningSince === null) return;
 
-    if (end > runningSince) entries.push({ task, start: runningSince, end });
-    active.elapsedMs += end - runningSince;
+    if (end > runningSince) {
+      entries.push({ task, start: runningSince, end });
+      active.elapsedMs += end - runningSince;
+    }
     active.runningSince = null;
   }
 
   function startTask(task) {
-    const now = currentTime();
-    const previous = active?.task;
-    if (active && active.task === task) {
-      closePicker();
-      return;
-    }
-    if (active) finishInterval(now);
-    active = createSession(task, now);
-    renderTimer();
-    renderPicker(false);
-    renderEntries(now);
-    element("switch").focus();
-    notify(previous ? "Switched to " + task + "." : "Started " + task + ".");
+    updateTracker(() => {
+      if (element("picker").hidden) return;
+      const now = currentTime();
+      const previous = active?.task;
+      if (previous === task) {
+        closePicker();
+        return;
+      }
+      if (active) finishInterval(now);
+      active = createSession(task, now);
+      renderTimer();
+      renderPicker(false);
+      renderEntries(now);
+      element("switch").focus();
+      notify(previous ? "Switched to " + task + "." : "Started " + task + ".");
+    });
   }
 
   function renderTimer() {
@@ -434,29 +540,33 @@
     element("task-input").focus();
   });
   element("pause-resume").addEventListener("click", () => {
-    if (!active) return;
-
-    const now = currentTime();
-    const resuming = active.runningSince === null;
-    if (resuming) {
-      active.runningSince = now;
-    } else {
-      finishInterval(now);
-      renderEntries(now);
-    }
-    renderTimer();
-    notify((resuming ? "Resumed " : "Paused ") + active.task + ".");
+    updateTracker(() => {
+      if (!active) return;
+      const now = currentTime();
+      const resuming = active.runningSince === null;
+      if (resuming) {
+        active.runningSince = now;
+      } else {
+        finishInterval(now);
+        renderEntries(now);
+      }
+      renderTimer();
+      notify((resuming ? "Resumed " : "Paused ") + active.task + ".");
+    });
   });
   element("end").addEventListener("click", () => {
-    const task = active.task;
-    const now = currentTime();
-    finishInterval(now);
-    active = null;
-    renderTimer();
-    renderPicker(true);
-    renderEntries(now);
-    element("task-input").focus();
-    notify("Ended " + task + ".");
+    updateTracker(() => {
+      if (!active) return;
+      const task = active.task;
+      const now = currentTime();
+      finishInterval(now);
+      active = null;
+      renderTimer();
+      renderPicker(true);
+      renderEntries(now);
+      element("task-input").focus();
+      notify("Ended " + task + ".");
+    });
   });
   element("cancel-switch").addEventListener("click", closePicker);
   element("task-input").addEventListener("input", () => element("task-input").setCustomValidity(""));
@@ -477,6 +587,7 @@
   element("add").addEventListener("click", () => openEditor(null));
   element("cancel-edit").addEventListener("click", () => {
     element("editor").hidden = true;
+    editing = null;
     element("add").focus();
   });
   element("editor-task").addEventListener("input", () => element("editor-task").setCustomValidity(""));
@@ -501,25 +612,33 @@
       endInput.reportValidity();
       return;
     }
-    if (editing) Object.assign(editing, { task, start, end });
-    else entries.push({ task, start, end });
-    element("editor").hidden = true;
-    renderEntries();
-    if (!element("picker").hidden) renderRecents();
-    element("add").focus();
-    notify("Saved " + task + ".");
+    const editedEntry = editing;
+    updateTracker(() => {
+      if (element("editor").hidden || editing !== editedEntry) return;
+      if (editedEntry) Object.assign(editedEntry, { task, start, end });
+      else entries.push({ task, start, end });
+      editing = null;
+      element("editor").hidden = true;
+      renderEntries();
+      if (!element("picker").hidden) renderRecents();
+      element("add").focus();
+      notify("Saved " + task + ".");
+    });
   });
 
   function loadReminders() {
-    try {
-      const stored = JSON.parse(window.localStorage.getItem(reminderStorageKey));
-      if (Array.isArray(stored)) {
-        return stored.filter((reminder) => reminder && typeof reminder.name === "string" &&
-          typeof reminder.when === "string" && Number.isFinite(Date.parse(reminder.when)) &&
-          Object.hasOwn(repeatLabels, reminder.repeat));
+    if (!demoMode) {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(reminderStorageKey));
+        if (Array.isArray(stored)) {
+          return stored.filter((reminder) => reminder && typeof reminder.name === "string" &&
+            typeof reminder.when === "string" && Number.isFinite(Date.parse(reminder.when)) &&
+            Object.hasOwn(repeatLabels, reminder.repeat));
+        }
+      } catch {
+        // Reminders can still be used in this tab if storage is unavailable.
       }
-    } catch {
-      // The preview still works when its browser denies storage access.
+      return [];
     }
     const now = Date.now();
     return [
@@ -533,10 +652,12 @@
   }
 
   function saveReminders() {
-    try {
-      window.localStorage.setItem(reminderStorageKey, JSON.stringify(reminders));
-    } catch {
-      // Keep changes in memory for this preview session.
+    if (!demoMode) {
+      try {
+        window.localStorage.setItem(reminderStorageKey, JSON.stringify(reminders));
+      } catch {
+        // Keep changes in memory for this tab.
+      }
     }
     renderReminders();
   }
@@ -746,9 +867,18 @@
     renderStats();
   });
 
-  renderTimer();
-  renderPicker(!active);
-  renderEntries();
+  if (demoMode) {
+    element("sample-link").href = "./index.html";
+    element("sample-link").textContent = "Exit sample data";
+  } else {
+    restoreTracker();
+    window.addEventListener("storage", (event) => {
+      if ((event.key === trackerStorageKey || event.key === null) && restoreTracker() === "restored") {
+        renderTracker();
+      }
+    });
+  }
+  renderTracker();
   renderReminders();
   window.setInterval(() => {
     const now = currentTime();
