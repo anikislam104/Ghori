@@ -1,6 +1,6 @@
 # Ghori
 
-Ghori is a browser-based time tracker for logging work as you go. Track one task at a time, review how you spent your day, and keep upcoming reminders in view.
+Ghori is a time tracker for logging work as you go. Track one task at a time, review how you spent your day, and keep upcoming reminders in view.
 
 ## Run locally
 
@@ -11,6 +11,18 @@ python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Visit [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
+
+## Build the Windows installer
+
+With Node.js 24 LTS installed on a Windows x64 build machine, run these commands from the project root.
+
+```powershell
+Set-Location desktop
+npm ci
+npm run make
+```
+
+Run `desktop/out/make/squirrel.windows/x64/Ghori Setup.exe` to install Ghori. The installer includes the Electron runtime. Run `npm start` from `desktop` to open the app during development.
 
 ## Features
 
@@ -29,9 +41,11 @@ Enable **Show on Today** to display the next occurrence during the 48 hours befo
 
 ## Storage
 
-Ghori saves time entries, the active timer, and reminders in browser local storage when available. Reopen Ghori at the same address in the same browser profile to see previous days in **History**.
+Ghori stores time entries, the active timer, and reminders on your device. The browser and desktop versions each have their own records. In the browser, reopen Ghori at the same address in the same browser profile to see previous days in **History**.
 
 Time tracking and reminders use your device clock. A running timer counts the time while Ghori is closed. A paused timer stays paused when you reopen it.
+
+To move records to the desktop app, use **History → Export data** in the browser version and **History → Import data** in the desktop app. Backups include completed time intervals and reminders. Import adds those records to your existing log and skips matching records.
 
 ## Project files
 
@@ -40,3 +54,4 @@ Time tracking and reminders use your device clock. A running timer counts the ti
 | `index.html` | App views and forms |
 | `styles.css` | Theme and responsive layout |
 | `app.js` | Timer, history, statistics, and reminder logic |
+| `desktop/` | Electron launcher and Windows installer configuration |

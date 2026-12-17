@@ -20,6 +20,9 @@
   const dateKey = (time) => localISO(time).slice(0, 10);
   const inputTime = (time) => localISO(time).slice(0, 19);
   const notify = (message) => { element("announcement").textContent = message; };
+  const isTimestamp = (value) => Number.isFinite(value) && Math.abs(value) <= 8.64e15;
+  const isTimeEntry = (entry) => typeof entry?.task === "string" &&
+    isTimestamp(entry.start) && isTimestamp(entry.end) && entry.end > entry.start;
 
   const hourMs = 3600000;
   const demoMode = new URLSearchParams(window.location.search).has("demo");
@@ -39,7 +42,7 @@
     .map((task, index) => [task, palette[index]]));
   const reminderStorageKey = "ghori-reminders-v1";
   const repeatLabels = { never: "", daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
-  const reminders = loadReminders();
+  let reminders = loadReminders();
   let editingReminder = null;
   let reminderToDelete = null;
   let reminderMinute;
@@ -368,11 +371,7 @@
     let saved;
     try {
       saved = snapshot === null ? { entries: [], active: null } : JSON.parse(snapshot);
-      const isTimestamp = (value) => Number.isFinite(value) && Math.abs(value) <= 8.64e15;
-      const validEntries = Array.isArray(saved?.entries) && saved.entries.every((entry) =>
-        typeof entry?.task === "string" && isTimestamp(entry.start) &&
-        isTimestamp(entry.end) && entry.end > entry.start
-      );
+      const validEntries = Array.isArray(saved?.entries) && saved.entries.every(isTimeEntry);
       const session = saved?.active;
       const validSession = session === null || (typeof session?.task === "string" &&
         isTimestamp(session.startedAt) && (session.runningSince === null || isTimestamp(session.runningSince)) &&
@@ -414,7 +413,7 @@
       return;
     }
     const priorSnapshot = trackerSnapshot;
-    const apply = () => {
+    withTrackerLock(() => {
       const status = restoreTracker();
       if (status === "restored") renderTracker();
       if (trackerSnapshot !== priorSnapshot) {
@@ -423,8 +422,10 @@
       }
       change();
       if (status !== "unavailable") saveTracker();
-    };
+    });
+  }
 
+  function withTrackerLock(apply) {
     // Serialize changes across tabs when the browser supports Web Locks.
     const locks = window.navigator?.locks;
     if (!locks) {
@@ -631,9 +632,7 @@
       try {
         const stored = JSON.parse(window.localStorage.getItem(reminderStorageKey));
         if (Array.isArray(stored)) {
-          return stored.filter((reminder) => reminder && typeof reminder.name === "string" &&
-            typeof reminder.when === "string" && Number.isFinite(Date.parse(reminder.when)) &&
-            Object.hasOwn(repeatLabels, reminder.repeat));
+          return stored.filter(isReminder).map(normalizeReminder);
         }
       } catch {
         // Reminders can still be used in this tab if storage is unavailable.
@@ -661,6 +660,141 @@
     }
     renderReminders();
   }
+
+  function isReminder(reminder) {
+    return typeof reminder?.name === "string" && typeof reminder.when === "string" &&
+      reminder.when.includes("T") && Number.isFinite(Date.parse(reminder.when)) &&
+      Object.hasOwn(repeatLabels, reminder.repeat);
+  }
+
+  function normalizeReminder(reminder) {
+    return {
+      name: reminder.name,
+      when: reminder.when,
+      repeat: reminder.repeat,
+      task: typeof reminder.task === "string" ? reminder.task : "",
+      notes: typeof reminder.notes === "string" ? reminder.notes : "",
+      showOnToday: reminder.showOnToday === true,
+      dismissedDate: typeof reminder.dismissedDate === "string" ? reminder.dismissedDate : null,
+      canceledAt: isTimestamp(reminder.canceledAt) ? reminder.canceledAt : null
+    };
+  }
+
+  function showBackupStatus(message) {
+    const status = element("backup-status");
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function exportBackup() {
+    const backup = { format: "ghori-backup", version: 1, entries, reminders };
+    const file = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const link = create("a", "");
+    link.href = url;
+    link.download = "ghori-backup-" + dateKey(Date.now()) + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showBackupStatus("Backup exported.");
+  }
+
+  function mergeRecords(existing, incoming, getKey) {
+    const counts = new Map();
+    for (const record of existing) {
+      const key = getKey(record);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const additions = incoming.filter((record) => {
+      const key = getKey(record);
+      const count = counts.get(key) ?? 0;
+      if (count === 0) return true;
+      counts.set(key, count - 1);
+      return false;
+    });
+    return [...existing, ...additions];
+  }
+
+  function importBackup(backup) {
+    withTrackerLock(() => {
+      const status = restoreTracker();
+      if (status === "unavailable") {
+        showBackupStatus("Browser storage is unavailable. Ghori couldn’t save the backup.");
+        return;
+      }
+      if (status === "restored") renderTracker();
+
+      try {
+        const storage = window.localStorage;
+        const storedReminders = storage.getItem(reminderStorageKey);
+        const reminderList = storedReminders === null ? reminders : JSON.parse(storedReminders);
+        if (!Array.isArray(reminderList) || !reminderList.every(isReminder)) {
+          showBackupStatus("Ghori couldn’t read your saved reminders.");
+          return;
+        }
+        const savedReminders = reminderList.map(normalizeReminder);
+        const mergedEntries = mergeRecords(entries, backup.entries, ({ task, start, end }) =>
+          JSON.stringify([task, start, end]));
+        const mergedReminders = mergeRecords(savedReminders, backup.reminders, (reminder) =>
+          JSON.stringify(reminder));
+        const previousSnapshot = trackerSnapshot;
+        const importedSnapshot = JSON.stringify({ entries: mergedEntries, active });
+
+        storage.setItem(trackerStorageKey, importedSnapshot);
+        try {
+          storage.setItem(reminderStorageKey, JSON.stringify(mergedReminders));
+        } catch (error) {
+          if (previousSnapshot === null) storage.removeItem(trackerStorageKey);
+          else storage.setItem(trackerStorageKey, previousSnapshot);
+          throw error;
+        }
+
+        const added = mergedEntries.length - entries.length + mergedReminders.length - savedReminders.length;
+        trackerSnapshot = importedSnapshot;
+        entries = mergedEntries;
+        reminders = mergedReminders;
+        if (editingReminder) closeReminderEditor();
+        showStorageNotice();
+        renderTracker();
+        renderReminders();
+        showBackupStatus(added > 0 ? "Backup imported." : "These records are already saved.");
+      } catch {
+        showBackupStatus("Ghori couldn’t save the backup to browser storage.");
+      }
+    });
+  }
+
+  element("export-data").addEventListener("click", () => {
+    if (!demoMode) exportBackup();
+  });
+  element("import-data").addEventListener("click", () => {
+    if (!demoMode) element("import-file").click();
+  });
+  element("import-file").addEventListener("change", async (event) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || demoMode) return;
+
+    showBackupStatus("");
+    let backup;
+    try {
+      backup = JSON.parse(await file.text());
+      if (backup?.format !== "ghori-backup" || backup.version !== 1 ||
+          !Array.isArray(backup.entries) || !backup.entries.every(isTimeEntry) ||
+          !Array.isArray(backup.reminders) || !backup.reminders.every(isReminder)) {
+        throw new Error("Invalid backup");
+      }
+    } catch {
+      showBackupStatus("Choose a valid Ghori backup file.");
+      return;
+    }
+    importBackup({
+      entries: backup.entries.map(({ task, start, end }) => ({ task, start, end })),
+      reminders: backup.reminders.map(normalizeReminder)
+    });
+  });
 
   function nextReminderTime(reminder, now) {
     const first = Date.parse(reminder.when);
@@ -870,6 +1004,7 @@
   if (demoMode) {
     element("sample-link").href = "./index.html";
     element("sample-link").textContent = "Exit sample data";
+    element("backup-actions").hidden = true;
   } else {
     restoreTracker();
     window.addEventListener("storage", (event) => {

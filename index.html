@@ -75,8 +75,16 @@
         <section id="ghori-history" aria-labelledby="ghori-history-title" hidden>
           <div class="gh-heading">
             <h2 id="ghori-history-title">History</h2>
-            <button type="button" class="gh-button" id="ghori-add"><span class="gh-action-icon" aria-hidden="true">+</span>Add entry</button>
+            <div class="gh-actions">
+              <div class="gh-actions" id="ghori-backup-actions">
+                <button type="button" class="gh-text-button" id="ghori-export-data">Export data</button>
+                <button type="button" class="gh-text-button" id="ghori-import-data">Import data</button>
+                <input type="file" id="ghori-import-file" accept=".json,application/json" hidden>
+              </div>
+              <button type="button" class="gh-button" id="ghori-add"><span class="gh-action-icon" aria-hidden="true">+</span>Add entry</button>
+            </div>
           </div>
+          <p class="gh-storage-notice" id="ghori-backup-status" role="status" hidden></p>
           <form class="gh-editor" id="ghori-editor" hidden>
             <h3 id="ghori-editor-title">Add entry</h3>
             <div class="gh-form-line">
