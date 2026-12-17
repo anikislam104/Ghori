@@ -1,7 +1,7 @@
 {
   "name": "ghori",
   "productName": "Ghori",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "A local time tracker and reminder app for Windows.",
   "author": "Ghori",

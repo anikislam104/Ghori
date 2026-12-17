@@ -1,10 +1,13 @@
 const { copyFile, mkdir } = require("node:fs/promises");
 const path = require("node:path");
 
+const icon = path.join(__dirname, "assets", "ghori.ico");
+
 module.exports = {
   packagerConfig: {
     asar: true,
-    executableName: "Ghori"
+    executableName: "Ghori",
+    icon
   },
   makers: [{
     name: "@electron-forge/maker-squirrel",
@@ -13,6 +16,7 @@ module.exports = {
       name: "ghori",
       exe: "Ghori.exe",
       setupExe: "Ghori Setup.exe",
+      setupIcon: icon,
       noMsi: true
     }
   }],
